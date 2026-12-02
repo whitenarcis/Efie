@@ -76,6 +76,17 @@ _PERSON_FACT_MARKERS = frozenset({
 })
 
 
+def _marker_regex(marker: str) -> str:
+    """
+    Маркер как регулярка: внутренние пробелы — гибкие.
+
+    «не забыть» должно находить и «не  забыть», и перенос строки между
+    словами: дневник — это живая речь, и лишний пробел не должен прятать
+    договорённость.
+    """
+    return r"\s+".join(re.escape(part) for part in marker.split())
+
+
 def _marker_pattern(markers: frozenset[str]) -> re.Pattern[str]:
     """
     Один скомпилированный шаблон на категорию маркеров.
@@ -86,7 +97,7 @@ def _marker_pattern(markers: frozenset[str]) -> re.Pattern[str]:
     более коротким совпадением внутри него.
     """
     alternation = "|".join(
-        re.escape(marker) for marker in sorted(markers, key=len, reverse=True)
+        _marker_regex(marker) for marker in sorted(markers, key=len, reverse=True)
     )
     return re.compile(rf"(?<!\w)(?:{alternation})(?!\w)", re.IGNORECASE)
 

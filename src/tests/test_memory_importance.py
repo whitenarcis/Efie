@@ -81,6 +81,11 @@ def test_agreement_raises_importance() -> None:
     assert estimate_importance(_entry("Договорились встретиться в пятницу.")) >= 0.55
 
 
+def test_multiword_markers_tolerate_extra_whitespace() -> None:
+    """«не  забыть» с двойным пробелом — та же договорённость, что и «не забыть»."""
+    assert estimate_importance(_entry("Главное — не  забыть про встречу.")) >= 0.55
+
+
 def test_emotional_marker_raises_importance() -> None:
     assert estimate_importance(_entry("Меня это взбесило.")) >= 0.5
 
