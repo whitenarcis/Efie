@@ -31,12 +31,25 @@ pip install -e ".[dev,local-embeddings]" >/dev/null
 if [ ! -f .env ]; then
     if [ -f .env.template ]; then
         cp .env.template .env
-        echo "📝  Создан .env из шаблона — ОТКРОЙ И ЗАПОЛНИ (nano .env)"
+        echo "📝  Создан .env из шаблона — открою редактор для заполнения..."
     else
         echo "⚠️  .env.template не найден, создай .env вручную"
     fi
 else
     echo "✅  .env уже есть"
+fi
+
+# 5. Автооткрытие редактора для заполнения .env (если он всё ещё шаблонный)
+if grep -q "your_api_hash_here\|gsk_xxxxxxxxxxxxxxxxxxxx" .env 2>/dev/null; then
+    echo "✏️  Открываю редактор (nano/vi) — заполни 5 обязательных строк и сохрани (Ctrl+O, Enter, Ctrl+X)..."
+    sleep 1
+    if command -v nano >/dev/null; then
+        nano .env
+    elif command -v vi >/dev/null; then
+        vi .env
+    else
+        echo "⚠️  nano/vi не найдены — открой .env вручную и заполни"
+    fi
 fi
 
 # 5. Быстрая проверка импортов/конфига (без входа в Telegram)
@@ -54,15 +67,15 @@ echo ""
 echo "=================================================="
 echo "✅  SETUP ГОТОВ"
 echo "--------------------------------------------------"
-echo "1. Заполни .env (минимум 5 строк):"
-echo "   nano .env"
+echo "Если редактор открылся — заполни 5 строк, сохрани, выйди."
+echo "Если нет — открой вручную: nano .env"
 echo ""
-echo "   Обязательные:"
-echo "     EFI_TELEGRAM__API_ID=1234567"
-echo "     EFI_TELEGRAM__API_HASH=abcdef..."
-echo "     EFI_TELEGRAM__OWNER_ID=123456789"
-echo "     EFI_TELEGRAM__PHONE_NUMBER=+79xxxxxxxxx"
-echo "     EFI_LLM_ROLES__MAIN__PRIMARY__API_KEY=gsk_...  (или твой OmniRoute ключ)"
+echo "Обязательные (минимум):"
+echo "   EFI_TELEGRAM__API_ID=1234567"
+echo "   EFI_TELEGRAM__API_HASH=abcdef..."
+echo "   EFI_TELEGRAM__OWNER_ID=123456789"
+echo "   EFI_TELEGRAM__PHONE_NUMBER=+79xxxxxxxxx"
+echo "   EFI_LLM_ROLES__MAIN__PRIMARY__API_KEY=gsk_...  (или твой OmniRoute ключ)"
 echo ""
 echo "2. Запуск Эфи (после заполнения .env):"
 echo "   ./run-termux.sh"
