@@ -41,6 +41,7 @@ from efi.llm.errors import LLMError
 from efi.llm.router import LLMRouter
 from efi.llm.schemas import DiaryEntry, DiaryEntryMetadata, DiaryQueryOptions, DiaryQueryResult, EmbeddingVector
 from efi.memory.diary import Diary
+from efi.memory.importance import estimate_importance
 from efi.memory.local_embeddings import LocalEmbeddingEngine
 from efi.memory.router import MemoryDomain, MemoryRouter
 from efi.memory.tfidf_fallback import TfidfFallbackIndex, should_use_tfidf_shortcut
@@ -184,7 +185,13 @@ class RAGMemory:
         return await self._compute_embedding(text, is_query=False)
 
     async def remember(
-        self, body: str, *, confidence: float = 0.0, domain: MemoryDomain = MemoryDomain.HISTORY, importance: float | None = None, chat_id: int | None = None
+        self,
+        body: str,
+        *,
+        confidence: float = 0.0,
+        domain: MemoryDomain = MemoryDomain.HISTORY,
+        importance: float | None = None,
+        chat_id: int | None = None,
     ) -> DiaryEntry | None:
         """
         Добавляет новую запись в долгосрочную память: считает эмбеддинг,
@@ -209,11 +216,9 @@ class RAGMemory:
         Возвращает сохранённую запись, либо None, если она отбракована как
         дубль существующей.
         """
-        # Оценка важности, если не передана явно
+        # Оценка важности, если не передана явно (см. efi/memory/importance.py).
         if importance is None:
-            from efi.memory.consolidation import estimate_importance
-            temp_entry = DiaryEntry(id="temp", body=body)
-            importance = estimate_importance(temp_entry)
+            importance = estimate_importance(DiaryEntry(id="temp", body=body))
 
         # Связь с чатом для контекстной актуальности
         chat_ids = [chat_id] if chat_id is not None else []
@@ -226,7 +231,12 @@ class RAGMemory:
             )
             entry = DiaryEntry(
                 id=_generate_entry_id(),
-                metadata=DiaryEntryMetadata(confidence=confidence, domain=domain.value, importance=importance, chat_ids=chat_ids),
+                metadata=DiaryEntryMetadata(
+                    confidence=confidence,
+                    domain=domain.value,
+                    importance=importance,
+                    chat_ids=chat_ids,
+                ),
                 body=body,
             )
             await self._diary.save(entry)
@@ -244,7 +254,13 @@ class RAGMemory:
 
         entry = DiaryEntry(
             id=_generate_entry_id(),
-            metadata=DiaryEntryMetadata(confidence=confidence, embedding=embedding, domain=domain.value, importance=importance, chat_ids=chat_ids),
+            metadata=DiaryEntryMetadata(
+                confidence=confidence,
+                embedding=embedding,
+                domain=domain.value,
+                importance=importance,
+                chat_ids=chat_ids,
+            ),
             body=body,
         )
         await self._diary.save(entry)

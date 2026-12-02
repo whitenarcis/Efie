@@ -1051,6 +1051,15 @@ class EfiApp:
             self._consolidator.summarize_stale_entries(),
             "created memoir entry %s",
         )
+        # Последняя линия обороны от мусора: старые записи, которые ни разу не
+        # вспомнили и которые сами по себе неважны, уходят (см. prune_low_importance).
+        # После мемуаров: сжатие идёт первым, а чистка подбирает то, что в
+        # сводку не попало.
+        await self._nightly_step(
+            "low-importance prune",
+            self._consolidator.prune_low_importance(),
+            "pruned %s low-importance diary entries",
+        )
         await self._nightly_step(
             "history cleanup",
             self._history.prune_old_messages(),
