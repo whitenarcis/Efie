@@ -76,6 +76,10 @@ class _Consolidator:
         self.calls.append("memoir")
         return None
 
+    async def prune_low_importance(self) -> int:
+        self.calls.append("prune")
+        return 0
+
 
 async def test_a_quiet_night_runs_every_stage(tmp_path: Path) -> None:
     app = _app(tmp_path)
@@ -84,7 +88,7 @@ async def test_a_quiet_night_runs_every_stage(tmp_path: Path) -> None:
 
     await app._run_nightly_maintenance()
 
-    assert consolidator.calls == ["novelize", "dedup", "memoir"]
+    assert consolidator.calls == ["novelize", "dedup", "memoir", "prune"]
 
 
 async def test_a_timed_out_diary_does_not_cancel_the_cleanup(tmp_path: Path) -> None:
@@ -99,7 +103,7 @@ async def test_a_timed_out_diary_does_not_cancel_the_cleanup(tmp_path: Path) -> 
 
     await app._run_nightly_maintenance()
 
-    assert consolidator.calls == ["novelize", "dedup", "memoir"]
+    assert consolidator.calls == ["novelize", "dedup", "memoir", "prune"]
 
 
 async def test_a_failure_in_the_middle_does_not_stop_what_follows(tmp_path: Path) -> None:

@@ -42,9 +42,13 @@ class _FakeRouter:
 class _FakeRAG:
     def __init__(self) -> None:
         self.remembered: list[str] = []
+        self.remembered_chat_ids: list[int | None] = []
 
-    async def remember(self, body: str, *, confidence: float = 0.0) -> DiaryEntry | None:
+    async def remember(
+        self, body: str, *, confidence: float = 0.0, chat_id: int | None = None
+    ) -> DiaryEntry | None:
         self.remembered.append(body)
+        self.remembered_chat_ids.append(chat_id)
         return DiaryEntry(id=f"entry_{len(self.remembered)}", body=body)
 
 
@@ -105,6 +109,19 @@ async def test_cooled_down_conversation_becomes_a_memory_right_away(tmp_path: Pa
 
     assert await pulse.tick() == 1
     assert rag.remembered == ["вспомнила одну штуку про Рому"]
+
+
+async def test_saved_memory_keeps_the_chat_it_came_from(tmp_path: Path) -> None:
+    """
+    chat_id доезжает до RAG. Без этого запись нельзя привязать к чату, и буст
+    «помню то, что обсуждали именно с тобой» (см. Diary._score_entries) не
+    заработал бы никогда.
+    """
+    history = _FakeHistory(message_count=8, last_message_at=_NOW - timedelta(minutes=30))
+    pulse, _router, rag, _facts = _pulse(tmp_path, history)
+
+    assert await pulse.tick() == 1
+    assert rag.remembered_chat_ids == [42]
 
 
 async def test_live_conversation_is_left_alone(tmp_path: Path) -> None:

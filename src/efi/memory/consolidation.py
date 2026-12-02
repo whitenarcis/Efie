@@ -45,6 +45,9 @@ from efi.llm.router import LLMRouter
 from efi.llm.schemas import DiaryEntry, DiaryEntryMetadata, LLMParams, Message, Role, Session
 from efi.memory.diary import Diary
 from efi.memory.facts import FactStore
+from efi.memory.importance import estimate_importance
+from efi.memory.importance import is_important as _is_important
+from efi.memory.importance import score_importance as _score_importance
 from efi.memory.rag import RAGMemory
 from efi.memory.transcript import SELF_MARKER as _SELF_MARKER
 from efi.memory.transcript import render_transcript
@@ -360,9 +363,16 @@ class DiaryConsolidator:
         average_confidence = sum(entry.metadata.confidence for entry in batch) / len(batch)
         # Важность мемуара — среднее по исходным, но не ниже 0.5
         average_importance = max(0.5, sum(_score_importance(e) for e in batch) / len(batch))
+        # Связь с чатами переживает сжатие: иначе контекстный буст терялся бы
+        # ровно у тех записей, что пролежали дольше всех (см. _score_entries).
+        merged_chat_ids = sorted({chat_id for entry in batch for chat_id in entry.metadata.chat_ids})
         merged_entry = DiaryEntry(
             id=f"memoir_{int(datetime.now(UTC).timestamp())}",
-            metadata=DiaryEntryMetadata(confidence=average_confidence, importance=average_importance),
+            metadata=DiaryEntryMetadata(
+                confidence=average_confidence,
+                importance=average_importance,
+                chat_ids=merged_chat_ids,
+            ),
             body=summary_text,
         )
         await self._diary.save(merged_entry)
@@ -370,7 +380,10 @@ class DiaryConsolidator:
         for entry in batch:
             await self._diary.delete(entry.id)
 
-        logger.info("consolidation: merged %d stale entries into %s (avg importance=%.2f)", len(batch), merged_entry.id, average_importance)
+        logger.info(
+            "consolidation: merged %d stale entries into %s (avg importance=%.2f)",
+            len(batch), merged_entry.id, average_importance,
+        )
         return merged_entry
 
     async def prune_low_importance(
@@ -390,7 +403,8 @@ class DiaryConsolidator:
         НЕ удаляет:
         - Ground truth (confidence=1.0)
         - Записи с importance >= importance_threshold
-        - Записи, которые использовались недавно (usage_count > 0 за последние 30 дней)
+        - Записи, которые хоть раз искали (usage_count > 0): раз их вспомнили,
+          в них что-то было — пусть решает не счётчик возраста, а сам факт.
 
         Возвращает число удалённых записей.
         """
@@ -423,7 +437,10 @@ class DiaryConsolidator:
                 logger.warning("consolidation: failed to delete entry %s: %s", entry.id, e)
 
         if removed:
-            logger.info("consolidation: pruned %d low-importance entries (threshold=%.2f)", removed, importance_threshold)
+            logger.info(
+                "consolidation: pruned %d low-importance entries (threshold=%.2f)",
+                removed, importance_threshold,
+            )
         return removed
 
     async def novelize_chat(
@@ -760,99 +777,6 @@ def _pick_duplicate_to_remove(a: DiaryEntry, b: DiaryEntry) -> str:
     if a.metadata.confidence != b.metadata.confidence:
         return a.id if a.metadata.confidence < b.metadata.confidence else b.id
     return a.id if a.metadata.usage_count <= b.metadata.usage_count else b.id
-
-
-# ---------------------------------------------------------------------------
-# Оценка важности записи
-# ---------------------------------------------------------------------------
-
-#: Маркеры эмоциональной окраски в тексте записи
-_EMOTIONAL_MARKERS = frozenset({
-    # Позитивные
-    "рад", "рада", "приятно", "классно", "здорово", "супер", "обожаю", "обожала",
-    "нравится", "понравилось", "счастлив", "счастлива", "повезло", "удача",
-    # Негативные
-    "бесит", "бесила", "раздражает", "раздражало", "злит", "злило",
-    "обидно", "обидела", "обижен", "обижена", "больно", "ранит",
-    "стыдно", "неловко", "ужас", "кошмар", "ненавижу", "противно",
-    # Сильные
-    "взбесило", "взорвало", "зацепило", "пробило", "проняло",
-    "удивил", "удивила", "шокировал", "шокировала", "ошарашил",
-    # Отношения
-    "полюбил", "полюбила", "разлюбил", "разлюбила", "скучаю", "скучала",
-    "люблю", "любила", "ненавижу", "ненавидела",
-})
-
-#: Маркеры договорённостей и планов
-_AGREEMENT_MARKERS = frozenset({
-    "договорились", "договорилась", "договорился", "обещал", "обещала",
-    "пообещал", "пообещала", "условились", "условилась",
-    "надо", "нужно", "не забыть", "напомни", "напомню",
-    "встретимся", "встретимся", "позвоню", "позвонит", "скину", "пришлю",
-    "до пятницы", "к понедельнику", "завтра", "послезавтра", "на следующей",
-    "в следующий", "через неделю", "через месяц",
-})
-
-#: Маркеры фактов о человеке
-_PERSON_FACT_MARKERS = frozenset({
-    "работает", "работал", "учится", "учился", "живёт", "жил", "жила",
-    "родом", "из москвы", "из питера", "из санкт", "из киев",
-    "любим", "нравится", "обожает", "ненавидит",
-    "женат", "замужем", "холост", "не замужем", "встречается",
-    "кошка", "кот", "собака", "пёс", "питомец",
-    "аллергия", "болеет", "болел", "заболел",
-})
-
-
-def estimate_importance(entry: DiaryEntry) -> float:
-    """
-    Оценивает важность записи для личности и отношений.
-
-    Критерии (накапливаются):
-    - Эмоциональная окраска: +0.2 за каждый маркер (до 0.4)
-    - Договорённости и планы: +0.25
-    - Факты о человеке: +0.15 за каждый маркер (до 0.3)
-    - Использование (usage_count): +0.1 за каждые 3 использования (до 0.3)
-    - Ground truth (confidence=1.0): +0.3
-
-    Возвращает значение от 0.0 до 1.0.
-    """
-    text = entry.body.lower()
-    base = 0.3  # Базовая важность — нейтральная запись
-
-    # Эмоциональные маркеры
-    emotional_hits = sum(1 for marker in _EMOTIONAL_MARKERS if marker in text)
-    base += min(0.4, emotional_hits * 0.2)
-
-    # Договорённости
-    if any(marker in text for marker in _AGREEMENT_MARKERS):
-        base += 0.25
-
-    # Факты о человеке
-    person_hits = sum(1 for marker in _PERSON_FACT_MARKERS if marker in text)
-    base += min(0.3, person_hits * 0.15)
-
-    # Использование — часто вспоминаемое = важное
-    usage_bonus = min(0.3, (entry.metadata.usage_count // 3) * 0.1)
-    base += usage_bonus
-
-    # Ground truth — проверенные факты важнее
-    if entry.metadata.is_ground_truth:
-        base += 0.3
-
-    return min(1.0, base)
-
-
-def _is_important(entry: DiaryEntry, threshold: float = 0.6) -> bool:
-    """Быстрая проверка: запись достаточно важна, чтобы сохранять надолго."""
-    return entry.metadata.importance >= threshold or estimate_importance(entry) >= threshold
-
-
-def _score_importance(entry: DiaryEntry) -> float:
-    """Возвращает важность из метаданных или оценивает заново."""
-    if entry.metadata.importance > 0.5:
-        return entry.metadata.importance
-    return estimate_importance(entry)
 
 
 __all__ = ["DiaryConsolidator", "ExperienceSource", "HistorySource", "estimate_importance"]
