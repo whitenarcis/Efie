@@ -331,6 +331,9 @@ class EfiSystemPromptBuilder:
                 min_relatedness=self._settings.memory.min_relatedness,
             ),
             domains=domains,
+            # chat_id даёт буст записям из этого же чата (см. Diary._score_entries):
+            # то, что обсуждалось с этим собеседником, вспоминается охотнее.
+            chat_id=notification.chat_id,
         )
         knowledge_task = self._resolve_knowledge(notification, domains)
         working_memory_task = self._working_memory.load()

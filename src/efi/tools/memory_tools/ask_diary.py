@@ -56,7 +56,7 @@ class AskDiaryTool(Tool):
         max_results = _coerce_max_results(arguments.get("max_results", 5))
         options = DiaryQueryOptions(max_entry_count=max_results, min_relatedness=self._min_relatedness)
 
-        results = await self._rag.search(query, options)
+        results = await self._rag.search(query, options, chat_id=context.chat_id)
         if not results:
             return "В дневнике не нашлось ничего связанного с этим запросом."
 
