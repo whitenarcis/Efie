@@ -54,6 +54,10 @@ github.com/mattn/go-isatty v0.0.22 h1:j8l17JJ9i6VGPUFUYoTUKPSgKe/83EYU2zBC7YNKMw
 github.com/mattn/go-isatty v0.0.22/go.mod h1:ZXfXG4SQHsB/w3ZeOYbR0PrPwLy+n6xiMrJlRFqopa4=
 github.com/mdp/qrterminal/v3 v3.2.1 h1:6+yQjiiOsSuXT5n9/m60E54vdgFsw0zhADHhHLrFet4=
 github.com/mdp/qrterminal/v3 v3.2.1/go.mod h1:jOTmXvnBsMy5xqLniO0R++Jmjs2sTm9dFSuQ5kpz/SU=
+github.com/meszmate/xmpp-go v0.0.0-20260706123516-77fa5101eb64 h1:tPWu0yiDXwTnUGf/oMNaAvnrn9s0DNSnJ/XGGAlzZ3E=
+github.com/meszmate/xmpp-go v0.0.0-20260706123516-77fa5101eb64/go.mod h1:rQodVwzb8Mek3xW8xHOM4XImSfU2/cv9QkIEHx9vc9Q=
+github.com/meszmate/xmpp-go/crypto/omemo v0.0.0-20260706123516-77fa5101eb64 h1:guOVuT/GEkTzZz2cmfKOvm0UvO1X54RObUdkfeH0ozk=
+github.com/meszmate/xmpp-go/crypto/omemo v0.0.0-20260706123516-77fa5101eb64/go.mod h1:rCPM+Ip4/Mqm+bVDxWPtdZzySW9UjFrmETtEE+xsGbA=
 github.com/ogen-go/ogen v1.23.0 h1:QaWeKm2KZ2zy7NkqqO1Vdl5idNqlG+svxdgwVAX+zbo=
 github.com/ogen-go/ogen v1.23.0/go.mod h1:bwwvC3AmCV+LrL5lazyQwwof90402mdcSyI0FOzzpfM=
 github.com/pelletier/go-toml v1.9.5 h1:4yBQzkHv+7BHq2PQUZF3Mx0IYxG7LsP222s7Agd3ve8=

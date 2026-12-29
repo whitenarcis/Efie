@@ -30,6 +30,8 @@ require (
 	github.com/mattn/go-colorable v0.1.15 // indirect
 	github.com/mattn/go-isatty v0.0.22 // indirect
 	github.com/mdp/qrterminal/v3 v3.2.1 // indirect
+	github.com/meszmate/xmpp-go v0.0.0-20260706123516-77fa5101eb64 // indirect
+	github.com/meszmate/xmpp-go/crypto/omemo v0.0.0-20260706123516-77fa5101eb64 // indirect
 	github.com/ogen-go/ogen v1.23.0 // indirect
 	github.com/pion/randutil v0.1.0 // indirect
 	github.com/pion/rtp v1.10.5 // indirect
