@@ -1,0 +1,4 @@
+[Telegram]
+appID = 123
+appHash = "hash"
+sessionFile = "session.json"

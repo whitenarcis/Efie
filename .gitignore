@@ -2,3 +2,4 @@ session.json
 .env
 /secret-pref.toml
 .idea
+build
