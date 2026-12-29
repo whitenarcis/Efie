@@ -27,7 +27,7 @@ func main() {
 }
 func connect() {
 	// Читаю файл
-	raw, err := os.ReadFile("secret-pref.toml")
+	raw, err := os.ReadFile("xmpp-client.toml")
 	if err != nil {
 		log.Fatal("Не удалось прочитать файл:", err)
 	}
