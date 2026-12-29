@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"log"
 	"os"
 
@@ -10,6 +11,7 @@ import (
 	"github.com/meszmate/xmpp-go/plugins/carbons"
 	"github.com/meszmate/xmpp-go/plugins/disco"
 	"github.com/meszmate/xmpp-go/plugins/roster"
+	"github.com/meszmate/xmpp-go/stanza"
 	"github.com/pelletier/go-toml"
 )
 
@@ -26,8 +28,9 @@ func main() {
 	connect()
 }
 func connect() {
+	fmt.Println("Hello World")
 	// Читаю файл
-	raw, err := os.ReadFile("xmpp-client.toml")
+	raw, err := os.ReadFile("xmpp-client/xmpp-client.toml")
 	if err != nil {
 		log.Fatal("Не удалось прочитать файл:", err)
 	}
@@ -56,7 +59,10 @@ func connect() {
 	if err := client.Connect(ctx); err != nil {
 		log.Fatal(err)
 	}
-
+	msg := stanza.NewMessage(stanza.MessageChat)
+	msg.To = jid.MustParse("firstgoy@xmpp.is")
+	msg.Body = "Hello World!"
+	_ = client.Send(ctx, msg)
 	// Send a message
 	// Use plugins
 	// Handle incoming stanzas

@@ -16,4 +16,4 @@ run:
 	chmod +x build/*
 	cp config/telegram-client.toml build/modules/telegram-client/telegram-client.toml
 	cp config/xmpp-client.toml build/modules/xmpp-client/xmpp-client.toml
-	build/efie
+	cd build && ./efie

@@ -47,8 +47,8 @@ func main() {
 	}
 }
 func startXMPP() error {
-	cmd := exec.Command("./modules/xmpp-client/xmpp-client")
-	cmd.Dir = "build/modules/xmpp-client"
+	cmd := exec.Command("xmpp-client/xmpp-client")
+	cmd.Dir = "./modules"
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 
